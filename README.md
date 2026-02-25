@@ -1,39 +1,112 @@
-# Модульный скелетон для Symfony
+# Qolio AI Validator
 
-Привожу тут слегка причёсанную цитату [@fesor](https://github.com/fesor) ([оригинал](https://t.me/symfony_php/202422)):
+Сервис валидации ответов Qolio AI на базе Symfony. Принимает результаты анализа от AI, проверяет их по правилам, сохраняет в БД и отправляет результаты в Qolio Backend.
 
-> Модуль — это единица кода. Например, файл, директория, пакет, класс или неймспейс.
-> Модули "хорошие", когда между ними низкая связанность (low coupling) и внутри высокое зацепление (high cohesion).
-> С ростом проекта растет необходимость изоляции этих модулей. Простой риск менеджмент — ты не можешь случайно сломать фичу, если ты её не трогал.
-> Единственный верный вариант в этом плане — рассматривать фичи как модули и искать у них границы, выделять точки расширения, чтобы минимизировать необходимость их "менять", следить за пересечениями границ.
->
-> Если проект на 2-3 разработчика, то любая структура будет работать. Если проект на 20-30 разработчиков — ситуация будет чуть иная.
-> И проблемы это все нетехнические — машинам похеру на структуру кода. Это в основном проблемы коммуникации между людьми и задача управления сложностью.
-> Любой успешный продукт довольно быстро начинает расти в плане количества людей, и проблемы коммуникации увеличиваются как факториал количества участников.
-> Во всяком случае, если не изолировать фичи.
-> 
-> При разделении проекта на фичи ты будешь ошибаться и не один раз.
-> Тем более на начальных этапах, когда не очень понятно, что проект из себя представляет и как оно должно быть.
-> Главное, что если не пытаться и не пробовать, то ты быстро придешь к крайне неэффективному процессу разработки.
+## Назначение
 
-Данный скелетон демонстрирует, как можно организовать модульность в проекте на базе компонента Symfony Dependency Injection.
+- Приём и асинхронная обработка данных от AI (коллбэки на `/api/ai-callback`)
+- Первичная валидация структуры и кодов ответа
+- Вторичная валидация формата и логики ответов по правилам (scale, string, option, integer, select и др.)
+- Управление задачами валидации, коммуникациями и критериями (Thread-модуль)
+- Отправка результатов на webhook Qolio Backend
 
-Здесь модуль — это неймспейс с классами и конфигами DI и роутинга.
-Когда модули всё своё "носят" с собой, их легко переименовывать, перегруппировывать, анализировать и удалять.
-Особенно удобно в этом случае использовать конфигурацию в формате PHP, тогда рефакторинг в IDE становится полностью автоматическим.
+## Стек и архитектура
 
-## Изменения относительно стандартного [symfony/skeleton](https://github.com/symfony/skeleton)
+- **PHP / Symfony** — веб-приложение и консоль
+- **Domain-Driven Design** — модули с разделением на Application, Domain, Infrastructure
+- **Symfony Messenger** — асинхронная обработка сообщений (очередь)
+- **Doctrine ORM** — хранение результатов анализа, коммуникаций, критериев
+- **Docker** — локальный запуск (приложение + БД)
 
-1. `config/services.yaml` заменён на `config/services.php` с импортами любых `di.php` из `src`.
-1. `config/routes.yaml` заменён на `config/routes.php` с импортами любых `routing.php` из `src`.
-1. `Kernel` перенесён в `src/Infrastructure`.
-1. Добавлен модуль `src/MyBusinessFeature`. Обратите внимание, что в `di.php` тоже прописан неймспейс модуля — благодаря этому PhpStorm будет переносить его вслед за классами при рефакторинге.
+Модули в `src/`:
 
-## Чем предложенные модули в `src` отличаются от бандлов
+- **TextAnalysis** — анализ и валидация текста, повторные попытки (RetryService), отправка результатов
+- **Thread** — обработка коммуникаций, критериев, интеграция с AI, отправка в Qolio Backend
+- **MyBusinessFeature** — отдельный бизнес-модуль
+- **Command** — консольные команды
 
-Бандл — это, безусловно, модуль. Однако, он не подходит для описанных выше задач.
+Подробная структура и описание компонентов — в [docs/project_context.md](docs/project_context.md).
 
-1. Модуль в `src` — это бизнесовый или инфраструктурный код, бандл — только инфраструктурный. Как правило, бандл — это бридж между какой-нибудь библиотекой и Symfony. Бандлы решают технические задачи и не имеют отношения к предметной области конкретного проекта.
-1. Модуль в `src` стремится быть конкретным в соответствии с требованиями проекта и моделью предметной области. Бандл стремится быть универсальным и конфигурируемым.
-1. Модуль в `src` — это способ декомпозиции кода проекта. Бандл — это расширение функционала Symfony Framework, поставляемое в форме пакета для Composer. 
-1. Модуль в `src` требует только наличия файла `di.php`. Бандл — более сложный модуль: он требует реализации классов `Bundle` и `Extension`.
+## Требования
+
+- PHP 8.2+
+- Composer
+- PostgreSQL (или через Docker)
+- Docker и Docker Compose — для локальной разработки
+
+## Быстрый старт
+
+### Локальный запуск (Docker)
+
+```bash
+# Запуск контейнеров
+docker compose -f validation-local-development/docker-compose.yml up -d
+
+# Миграции
+docker compose -f validation-local-development/docker-compose.yml exec qolio_ai_validation php bin/console doctrine:migrations:migrate
+
+# Перезапуск обработки сообщений (при необходимости)
+./validation-local-development/restart-messenger.sh
+```
+
+Контейнеры:
+
+- `qolio_ai_validation` — приложение (веб + воркеры)
+- `qolio_ai_validation_db` — PostgreSQL
+
+Messenger (консьюмер очереди) поднимается внутри контейнера через supervisor, отдельно запускать не нужно.
+
+### Переменные окружения
+
+Основные настройки в `.env`, переопределения — в `.env.local`. Примеры:
+
+- `DATABASE_URL` — подключение к PostgreSQL
+- `AI_SERVICE_BASE_URL` — базовый URL AI-сервиса
+- `DEFAULT_CALLBACK_URL` — URL для callback (например, для Thread)
+- `EXTERNAL_API_BASE_URL` — базовый URL внешнего API (отправка результатов)
+
+Полный список и описание — в [docs/project_context.md](docs/project_context.md) (разделы 4.3.5 и 11).
+
+## Валидация (кратко)
+
+1. **Получение данных** — Samaraiz отправляет критерии асинхронно на `POST /api/ai-callback`; контроллер кладёт их в очередь как `AICallbackMessage`.
+2. **Первичная валидация** (`AICallbackService`) — проверка DTO, кода ответа (200/403/др.), структуры `message`, поиск коммуникации и критериев, обновление статусов и переходов (workflow).
+3. **Вторичная валидация** (`AIResultValidationService`) — проверка формата (`answer`, `comment`) и логики по правилам из `validation_jobs` (scale, string, option, integer, select, multi_select и т.д.).
+4. **Отправка в Qolio Backend** (`QolioBackendNotifierService`) — формирование payload с `used_for_scoring`, отправка на `/api/v3/ai_evaluation/evaluation_callback` и на worker callback URL.
+
+Подробное описание шагов, примеры JSON и таблиц — в [.github/instructions/infrastructure/validation.md](.github/instructions/infrastructure/validation.md).
+
+## Полезные команды
+
+Все команды выполняются **внутри контейнера приложения**:
+
+```bash
+# Тестовое сообщение в очередь
+docker compose -f validation-local-development/docker-compose.yml exec qolio_ai_validation php bin/console app:send-test-message
+
+# Проверка webhook
+docker compose -f validation-local-development/docker-compose.yml exec qolio_ai_validation php bin/console app:test-webhook
+
+# Очистка кэша
+docker compose -f validation-local-development/docker-compose.yml exec qolio_ai_validation php bin/console cache:clear
+
+# Статистика очереди
+docker compose -f validation-local-development/docker-compose.yml exec qolio_ai_validation php bin/console messenger:stats
+
+# Логи
+docker compose -f validation-local-development/docker-compose.yml logs -f qolio_ai_validation
+```
+
+## Тесты
+
+- Unit- и интеграционные тесты в `tests/` (в т.ч. для доменных сервисов, enum, fallback callback URL).
+- Запуск тестов — через PHPUnit (локально или в контейнере).
+
+## Документация
+
+- [docs/project_context.md](docs/project_context.md) — контекст проекта: структура, компоненты, БД, сообщения, логирование, Docker, рекомендации по разработке.
+- [.github/instructions/infrastructure/validation.md](.github/instructions/infrastructure/validation.md) — детальное описание первичной и вторичной валидации и отправки в qolio-backend.
+
+## Лицензия
+
+Проприетарный проект.
