@@ -1,0 +1,94 @@
+doctrine:
+    dbal:
+        driver: 'pdo_pgsql'
+        # Use separate parameters to avoid URL encoding issues with special characters in password
+        host: '%env(VALIDATOR_DATABASE_HOST)%'
+        port: '%env(VALIDATOR_DATABASE_PORT)%'
+        dbname: '%env(VALIDATOR_DATABASE_NAME)%'
+        user: '%env(VALIDATOR_DATABASE_USER)%'
+        password: '%env(VALIDATOR_DATABASE_PASSWORD)%'
+        options:
+            sslmode: '%env(VALIDATOR_DATABASE_SSL_MODE)%'
+        # Prefer an explicit DATABASE_URL if provided (recommended). Otherwise compose from parts.
+        # url: '%env(resolve:DATABASE_URL)%'
+        # url: 'postgresql://%env(VALIDATOR_DATABASE_USER)%:%env(VALIDATOR_DATABASE_PASSWORD)%@%env(VALIDATOR_DATABASE_HOST)%:%env(VALIDATOR_DATABASE_PORT)%/%env(VALIDATOR_DATABASE_NAME)%?sslmode=%env(VALIDATOR_DATABASE_SSL_MODE)%'
+        # If you prefer composing manually, you can use the following pattern (uncomment and adjust):
+        # url: 'postgresql://%env(DATABASE_USER)%:%env(DATABASE_PASSWORD)%@%env(DATABASE_HOST)%:%env(DATABASE_PORT)%/%env(DATABASE_NAME)%'
+        server_version: '15'
+        
+
+        # IMPORTANT: You MUST configure your server version,
+        # either here or in the DATABASE_URL env var (see .env file)
+        #server_version: '16'
+
+        profiling_collect_backtrace: '%kernel.debug%'
+        use_savepoints: true
+        types:
+            uuid: Ramsey\Uuid\Doctrine\UuidType
+            jsonb: App\Infrastructure\Doctrine\Type\JsonbType
+            datetime_microseconds: App\Doctrine\Types\DateTimeWithMicroseconds
+    orm:
+        auto_generate_proxy_classes: true
+        enable_lazy_ghost_objects: true
+        report_fields_where_declared: true
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        auto_mapping: true
+        mappings:
+            App\Thread\Domain\Entity:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Thread/Domain/Entity'
+                prefix: 'App\Thread\Domain\Entity'
+                is_bundle: false
+#            App:
+#                type: attribute
+#                is_bundle: false
+#                dir: '%kernel.project_dir%/src/Entity'
+#                prefix: 'App\Entity'
+#                alias: App
+#            App\MyBusinessFeature\Domain\Entity:
+#                type: attribute
+#                dir: '%kernel.project_dir%/src/MyBusinessFeature/Domain/Entity'
+#                prefix: 'App\MyBusinessFeature\Domain\Entity'
+#                is_bundle: false
+#            App\TextAnalysis\Domain\Entity:
+#                type: attribute
+#                dir: '%kernel.project_dir%/src/TextAnalysis/Domain/Entity'
+#                prefix: 'App\TextAnalysis\Domain\Entity'
+#                is_bundle: false
+#            App\Bitrix\Entities\Integration:
+#                type: attribute
+#                dir: '%kernel.project_dir%/src/Bitrix/Entities'
+#                prefix: 'App\Bitrix\Entities\Integration'
+#                is_bundle: false
+#            App\Bitrix\Entities\ClientInteraction:
+#                type: attribute
+#                dir: '%kernel.project_dir%/src/Bitrix/Entities'
+#                prefix: 'App\Bitrix\Entities\ClientInteraction'
+#                is_bundle: false
+
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            auto_generate_proxy_classes: false
+            proxy_dir: '%kernel.build_dir%/doctrine/orm/Proxies'
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

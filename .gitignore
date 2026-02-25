@@ -1,0 +1,23 @@
+.env
+/.env.local
+/.env.local.php
+/.env.*.local
+/var/
+/vendor/
+.idea
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> symfony/phpunit-bridge ###
+.phpunit.result.cache
+/phpunit.xml
+###< symfony/phpunit-bridge ###
+
+# Ignore supervisor configs
+config/supervisor/messenger-worker.conf
+
+# CI supervisor config
+.ci/supervisord.conf

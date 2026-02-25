@@ -1,0 +1,156 @@
+framework:
+    workflows:
+        # State Machine для управления жизненным циклом Communication
+        communication_processing:
+            type: 'state_machine'
+            audit_trail:
+                enabled: true # логирует все переходы
+            marking_store:
+                type: 'method'
+                property: 'status' # state-свойство сущности
+            supports:
+                - App\Thread\Domain\Entity\Communication
+            initial_marking: pending_creation # Начальное состояние при создании
+
+            places: # Все возможные состояния для Communication
+                - pending_creation          # 1. Только создана, ожидает начальной обработки
+                - initializing_criteria     # 2. Идет синхронное создание критериев
+                - pending_ai_submission     # 3. Все критерии созданы, инициируется отправка в AI
+                - awaiting_ai_completion    # 4. Отправка в AI инициирована, ожидаются все коллбэки
+                - validating_results        # 5. Все коллбэки от AI получены, идет валидация результатов
+                - aggregating_results       # 6. Все результаты провалидированы, идет агрегация результатов
+                - notifying_qolio           # 7. Результаты агрегированы, идет синхронная попытка отправки в qolio-backend
+                - completed                 # 8. Успешно обработана и результат отправлен в qolio-backend
+                - failed                    # 9. Произошла неисправимая ошибка
+
+            transitions: # переходы между состояниями Communication
+                # Вызывается синхронно в /api/validation-jobs после создания сущности Communication
+                process_initial_communication:
+                    from: pending_creation
+                    to: initializing_criteria
+
+                # Вызывается синхронно в /api/validation-jobs после того, как все критерии
+                # были созданы в БД, вызывается AISubmissionService
+                finish_criteria_initialization:
+                    from: initializing_criteria
+                    to: pending_ai_submission
+
+                # Вызывается после отправки коммуникации в AI
+                start_ai_submission_process:
+                    from: pending_ai_submission
+                    to: awaiting_ai_completion
+
+                # Вызывается CommunicationCompletionService, когда все Criterion для Communication
+                # перешли в конечное состояние (ai_validated или ai_failed)
+                all_criteria_finalized:
+                    from: awaiting_ai_completion
+                    to: validating_results
+
+                # Вызывается CommunicationCompletionService после валидации успешных результатов от AI
+                # и проверки\ретрая ошибочных результатов
+                all_criteria_validated:
+                    from: validating_results
+                    to: aggregating_results
+
+                # Вызывается CommunicationCompletionService после успешной агрегации результатов.
+                # Слушатель на этот переход затем синхронно вызовет QolioBackendNotifierService.
+                prepare_for_qolio_notification:
+                    from: aggregating_results
+                    to: notifying_qolio
+
+                # Вызывается QolioBackendNotifierService после успешной отправки данных в qolio-backend
+                qolio_notification_succeeded:
+                    from: notifying_qolio
+                    to: completed
+
+                # Вызывается QolioBackendNotifierService при ошибке отправки данных в qolio-backend
+                qolio_notification_failed:
+                    from: notifying_qolio
+                    to: failed
+
+                # Вызывается при критической ошибке в AI callback обработке
+                ai_callback_processing_failed:
+                    from: awaiting_ai_completion
+                    to: failed
+
+                # Общий переход в состояние ошибки
+                communication_processing_error:
+                    from: [pending_creation, initializing_criteria, awaiting_ai_completion, aggregating_results, notifying_qolio]
+                    to: failed
+
+        # State Machine для управления жизненным циклом Criterion
+        criterion_validation:
+            type: 'state_machine'
+            audit_trail:
+                enabled: true # логирует все переходы
+            marking_store:
+                type: 'method'
+                property: 'status' # state-свойство сущности
+            supports:
+                - App\Thread\Domain\Entity\Criterion
+            initial_marking: pending_ai_submission # Начальное состояние
+
+            places: # Все возможные состояния для Criterion
+                - pending_ai_submission         # 1. Готов к отправке в AI (слушатель на этот переход вызовет AISubmissionService)
+                - submission_to_ai_in_progress  # 2. AISubmissionService пытается отправить запрос в AI
+                - awaiting_ai_callback          # 3. Запрос в AI успешно инициирован, ожидается асинхронный коллбэк
+                - ai_validated                  # 4. Коллбэк от AI получен, валидация успешна
+                - ai_failed                     # 5. Коллбэк от AI получен, валидация провалена или ошибка обработки ответа AI
+                - submission_initiation_failed  # 6. AISubmissionService не смог даже инициировать отправку запроса в AI
+                - validation_succeeded          # 7. Валидация данных, пришедших в коллбэке от AI, успешна
+                - validation_failed_format      # 8. Валидация данных, пришедших в коллбэке от AI, провалена из-за неверного формата
+                - validation_failed_logic       # 9. Валидация данных, пришедших в коллбэке от AI, провалена из-за логической ошибки
+                - ai_processing_halted          # 10. Неисправимая ошибка обработки ответа от AI
+
+            transitions: #  переходы между состояниями Criterion
+                # Вызывается синхронно в /api/validation-jobs при создании Criterion.
+                # Слушатель на этот переход (или на состояние pending_ai_submission)
+                # вызовет AISubmissionService::submitToAI()
+                start_ai_submission_process:
+                    from: pending_ai_submission
+                    to: submission_to_ai_in_progress
+
+                # Вызывается AISubmissionService после успешной *инициации* HTTP-запроса к внешнему AI
+                ai_submission_initiated_successfully:
+                    from: submission_to_ai_in_progress
+                    to: awaiting_ai_callback
+
+                # Вызывается AISubmissionService, если он не смог инициировать HTTP-запрос к внешнему AI
+                ai_submission_initiation_error:
+                    from: submission_to_ai_in_progress
+                    to: submission_initiation_failed
+
+                # Вызывается в /api/ai-callback при получении успешного ответа от AI
+                report_ai_success:
+                    from: awaiting_ai_callback
+                    to: ai_validated
+
+                # Вызывается в /api/ai-callback при получении ответа об ошибке от AI или при ошибке обработки ответа
+                report_ai_failure:
+                    from: awaiting_ai_callback
+                    to: ai_failed
+
+                # Вызывается при успешной валидации ответа от AI
+                validation_ai_response_success:
+                    from: ai_validated
+                    to: validation_succeeded
+
+                # Вызывается при ошибке формата в ответе от AI
+                validation_ai_response_format_error:
+                    from: ai_validated
+                    to: validation_failed_format
+
+                # Вызывается при логической ошибке в ответе от AI
+                validation_ai_response_logic_error:
+                    from: ai_validated
+                    to: validation_failed_logic
+
+                # Вызывается после валидации ошибки от AI, если ошибка непоправимая или ретрай не помог
+                validation_ai_failure_fatal_error:
+                    from: ai_failed
+                    to: ai_processing_halted
+
+                # Общий переход в состояние ошибки для Criterion
+                criterion_processing_error:
+                    from: [pending_ai_submission, submission_to_ai_in_progress, awaiting_ai_callback]
+                    to: ai_failed # или submission_initiation_failed в зависимости от контекста

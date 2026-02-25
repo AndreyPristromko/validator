@@ -1,0 +1,262 @@
+---
+# Инвентарь инфраструктуры Qolio
+# Дата обновления: 2025-07-28
+
+cloud:
+  name: "indicator"
+  id: "b1gutj3o8ajhhv58llst"
+  organization_id: "bpfpvipnb5jr638p10dq"
+
+folder:
+  name: "default"
+  id: "b1gm2fn6dedad2b9is1d"
+
+compute_instances:
+  - name: "cl1sfcuskk1ka71i4263-ehoq"
+    id: "fhm23eldav5u5vm4n21p"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "89.169.132.3"
+    internal_ip: "192.168.2.20"
+    
+  - name: "cl1kphfm8bbaslesi2b5-ajyf"
+    id: "fhm56nri5aietp0hk1m5"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "158.160.58.32"
+    internal_ip: "192.168.2.17"
+    
+  - name: "cl1sfcuskk1ka71i4263-agib"
+    id: "fhmepg7649pmffgfskki"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "51.250.11.244"
+    internal_ip: "192.168.2.34"
+    
+  - name: "cl1komao1o4jt1fpvlfg-ojet"
+    id: "fhmm0ng7kld1vd9rg3vi"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "46.21.245.173"
+    internal_ip: "192.168.2.48"
+    
+  - name: "cl10vgr7ot789urhtcur-okud"
+    id: "fhmorlut3h555f3d970h"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "158.160.44.28"
+    internal_ip: "192.168.2.19"
+    
+  - name: "cl1sfcuskk1ka71i4263-amop"
+    id: "fhmp5um80nm1bl9qsgmd"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "51.250.94.197"
+    internal_ip: "192.168.2.22"
+    
+  - name: "cl1komao1o4jt1fpvlfg-eryg"
+    id: "fhmrib8ivs5fsqflsonb"
+    zone: "ru-central1-a"
+    status: "RUNNING"
+    external_ip: "46.21.246.195"
+    internal_ip: "192.168.2.7"
+
+kubernetes:
+  cluster:
+    name: "prod-dealapp-k8s"
+    id: "catt1tvoh26qsi091v77"
+    version: "1.28"
+    status: "RUNNING"
+    health: "HEALTHY"
+    zone: "ru-central1-a"
+    network_id: "enpa4l6981k5o9vd77tq"
+    external_endpoint: "https://84.201.134.205"
+    internal_endpoint: "https://192.168.2.33"
+    internal_ip: "192.168.2.33"
+    external_ip: "84.201.134.205"
+    
+  node_groups:
+    - name: "prod-dealapp-k8s-node-medium"
+      id: "cat3icjhq49a5qnb9gsp"
+      instance_group_id: "cl1sfcuskk1ka71i4263"
+      size: 3
+      status: "RUNNING"
+      created: "2019-12-26 18:11:17"
+      
+    - name: "devstageprod"
+      id: "cat8id7hdhaei112o69s"
+      instance_group_id: "cl1komao1o4jt1fpvlfg"
+      size: 2
+      status: "RUNNING"
+      created: "2025-01-31 11:21:00"
+
+networks:
+  vpcs:
+    - name: "prod-dealapp-vpc"
+      id: "enpa4l6981k5o9vd77tq"
+      
+    - name: "test-network"
+      id: "enpahlum29b92a65p0vc"
+      
+    - name: "qolio-widget-dev2"
+      id: "enpiqjb57bm3362i5tri"
+      
+    - name: "widger-amo"
+      id: "enpvpbef4snf2d7hflki"
+
+  subnets:
+    - name: "main-subnet"
+      id: "e9bhvtdncff3u0mps0a3"
+      network_id: "enpa4l6981k5o9vd77tq"
+      zone: "ru-central1-a"
+      range: "192.168.2.0/24"
+      
+    - name: "helpers"
+      id: "b0ccf9717s4vgggk15k9"
+      network_id: "enpa4l6981k5o9vd77tq"
+      zone: "ru-central1-c"
+      range: "10.3.0.0/16"
+      
+    - name: "d-zone"
+      id: "fl8r7jk49hg95kl2628u"
+      network_id: "enpa4l6981k5o9vd77tq"
+      zone: "ru-central1-d"
+      range: "10.0.0.0/16"
+
+load_balancers:
+  - name: "widget-amo-loadb-prod"
+    id: "ds76kot1q1p0m8fsm334"
+    type: "application"
+    listeners: 2
+    status: "ACTIVE"
+    
+  - name: "widget-amo-loadb-dev"
+    id: "ds7cr5t6jf4cdigbv755"
+    type: "application"
+    region: "ru-central1"
+    listeners: 2
+    status: "ACTIVE"
+
+databases:
+  postgresql:
+    - name: "dev-dealapp"
+      id: "c9q04fqh7aju5ib6p37n"
+      status: "RUNNING"
+      health: "ALIVE"
+      created: "2019-12-25 19:40:02"
+      
+    - name: "restored-prod-dealapp"
+      id: "c9qeg27t2onjngrrp3d2"
+      status: "RUNNING"
+      health: "ALIVE"
+      created: "2020-08-05 09:56:31"
+
+storage:
+  buckets:
+    - name: "prod-dealapp-uploads"
+      max_size: 0
+      storage_class: "STANDARD"
+      created: "2019-12-24 19:53:54"
+      
+    - name: "prod-dealapp-avatars"
+      max_size: 0
+      storage_class: "STANDARD"
+      created: "2019-12-24 20:02:44"
+      
+    - name: "prod-dealapp-attachments"
+      max_size: 0
+      storage_class: "STANDARD"
+      created: "2021-06-09 06:22:11"
+      
+    - name: "alpha-analytics-production"
+      max_size: 0
+      storage_class: "COLD"
+      created: "2019-07-29 21:20:22"
+      
+    - name: "qolio"
+      max_size: 53687091200  # ~50GB
+      storage_class: "STANDARD"
+      created: "2023-07-06 22:24:33"
+      
+    - name: "prod-public-images"
+      max_size: 1073741824   # 1GB
+      storage_class: "STANDARD"
+      created: "2021-09-30 19:43:54"
+      
+    - name: "testb112233"
+      max_size: 53687091200  # ~50GB
+      storage_class: "STANDARD"
+      created: "2021-03-11 08:38:36"
+      
+    - name: "qolio-speechkit"
+      max_size: 53687091200  # ~50GB
+      storage_class: "STANDARD"
+      created: "2025-01-16 13:28:10"
+
+container_registry:
+  - name: "prod-dealapp-registry"
+    id: "crpm1ruq6f8od7n35gkr"
+
+api_gateways:
+  - name: "amocrm-call-hook-gateway"
+    id: "d5d6uhnskn3cmrpc75hp"
+    status: "ACTIVE"
+    
+  - name: "qolio-ai-validator-gateway"
+    id: "d5d8oqh5ftft7qrje6vv"
+    status: "ACTIVE"
+    
+  - name: "amocrm-call-hook-gateway-test"
+    id: "d5dog6q2tdda1qvql5l1"
+    status: "ACTIVE"
+    
+  - name: "qolio-ai-gateway"
+    id: "d5duudu332ka33c4q3vn"
+    status: "ACTIVE"
+
+cloud_functions:
+  - name: "send-amo-calls-hooks-to-db"
+    id: "d4e0jigtdrmo0qb9ur81"
+    status: "ACTIVE"
+    
+  - name: "test-php"
+    id: "d4e1dm6tm0t3t5e4efs2"
+    status: "ACTIVE"
+    
+  - name: "api-gateway-authorizer"
+    id: "d4e1mum9pr7n62jjkv5e"
+    status: "ACTIVE"
+    
+  - name: "test-node"
+    id: "d4e20kglfsev8mqn1c0l"
+    status: "ACTIVE"
+    
+  - name: "opensearch-clean-memory"
+    id: "d4e7qnhi98b137ah0lj6"
+    status: "ACTIVE"
+    
+  - name: "send-amo-calls-hooks-to-db-test"
+    id: "d4ekko87nlja6g4btfa5"
+    status: "ACTIVE"
+    
+  - name: "test-py"
+    id: "d4ekti14rp4ti0kcc1gs"
+    status: "ACTIVE"
+    
+  - name: "send-to-db-from-datastream"
+    id: "d4esc34u8kavctoi8ves"
+    status: "ACTIVE"
+    
+  - name: "amo-hook-to-postgres"
+    id: "d4evbj5i52u8mauepggg"
+    status: "ACTIVE"
+
+# Архитектурные заметки
+architecture_notes:
+  - "Основное приложение развернуто в Kubernetes кластере"
+  - "Интеграции с AmoCRM через API Gateway и Cloud Functions"
+  - "Использование Object Storage для файлов различных типов"
+  - "PostgreSQL для основных данных приложения"
+  - "Container Registry для Docker образов"
+  - "Все ресурсы в зоне ru-central1-a (потенциальный SPOF)"
+  - "Kubernetes версия 1.28 помечена как deprecated"

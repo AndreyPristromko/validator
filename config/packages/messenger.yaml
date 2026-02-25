@@ -1,0 +1,44 @@
+framework:
+    messenger:
+        serializer:
+            default_serializer: messenger.transport.native_php_serializer
+        transports:
+            process_communication: 
+                dsn: doctrine://default?table_name=messages&queue_name=process_communication
+                serializer: messenger.transport.native_php_serializer
+                retry_strategy:
+                    max_retries: 0
+            init_validation_job: 
+                dsn: doctrine://default?table_name=messages&queue_name=init_validation_job
+                serializer: messenger.transport.native_php_serializer
+                retry_strategy:
+                    max_retries: 0
+            ai_callback: 
+                dsn: doctrine://default?table_name=messages&queue_name=ai_callback
+                serializer: messenger.transport.native_php_serializer
+                retry_strategy:
+                    max_retries: 0
+            sync: 'sync://'
+            failed: doctrine://default?table_name=messages_failed
+
+        routing:
+            # Для дебага раскомментируйте sync и закомментируйте соответствующие транспорты:
+
+            'App\Thread\Application\Messaging\ProcessCommunicationMessage': process_communication
+            'App\Thread\Application\Messaging\ProcessPriorityCommunicationMessage': process_communication
+            'App\Thread\Application\Messaging\InitValidationJobMessage': init_validation_job
+            'App\Thread\Application\Messaging\AICallbackMessage': ai_callback
+            # 'App\Thread\Application\Messaging\ProcessCommunicationMessage': sync
+            # 'App\Thread\Application\Messaging\ProcessPriorityCommunicationMessage': sync
+            # 'App\Thread\Application\Messaging\InitValidationJobMessage': sync
+            # 'App\Thread\Application\Messaging\AICallbackMessage': sync
+
+        failure_transport: failed
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                process_communication: in-memory://
+                init_validation_job: in-memory://
+                ai_callback: in-memory://

@@ -1,0 +1,37 @@
+monolog:
+    handlers:
+        main:
+            type: stream
+            path: "php://stdout"
+            level: debug
+            max_level: warning
+            channels: ["!event", "!doctrine", "!console"]
+            formatter: app.compact_json_formatter
+            include_stacktraces: true
+            bubble: true
+        console:
+            type: console
+            process_psr_3_messages: false
+            channels: ["console"]
+            formatter: app.compact_json_formatter
+            include_stacktraces: true
+            bubble: true
+        error:
+            type: stream
+            path: "php://stderr"
+            level: error
+            channels: ["!event", "!doctrine", "!console"]
+            formatter: app.compact_json_formatter
+            include_stacktraces: true
+            bubble: true
+        doctrine:
+            type: stream
+            path: "php://stdout"
+            level: warning
+            channels: ["doctrine"]
+            formatter: app.compact_json_formatter
+            include_stacktraces: true
+            bubble: true
+services:
+    app.compact_json_formatter:
+        class: App\Infrastructure\Logging\CompactJsonFormatter
